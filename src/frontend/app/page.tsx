@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import BulkSimImport from "./BulkSimImport";
 
 type Sim = {
   id: number;
@@ -240,6 +241,7 @@ export default function Home() {
               <label>Cost centre<input value={form.costCentre} onChange={e => setForm({...form, costCentre:e.target.value})} placeholder="e.g. OPS-014" required /></label>
               <div className="form-actions"><button className="secondary-button" type="button" onClick={() => setShowForm(false)}>Cancel</button><button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save SIM"}</button></div>
             </form>
+            <BulkSimImport onImported={loadSims} />
           </section>}
 
           {editing && <section className="form-panel">

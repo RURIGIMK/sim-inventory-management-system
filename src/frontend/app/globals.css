@@ -183,3 +183,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fdfdfd}
 .recovery-button:hover{background:#fff3dc}
 .audit-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:760px){.audit-actions{width:100%;justify-content:flex-start}}
+.bulk-import{border-top:1px solid var(--line);padding:18px 22px 22px;display:grid;gap:10px}
+.bulk-import h3{margin:0;font-size:14px}
+.bulk-import p{margin:0;font-size:12px;line-height:1.6;color:var(--muted,#667085)}
+.bulk-import label{display:grid;gap:6px;font-size:12px;font-weight:600;max-width:420px}

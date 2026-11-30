@@ -58,6 +58,7 @@ public sealed class ApiBehaviourTests(ApiFixture api)
     [InlineData(UserRole.DepartmentalManager, "/api/sims", "POST", HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Viewer, "/api/allocations", "POST", HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Viewer, "/api/admin/billing/import", "POST", HttpStatusCode.Forbidden)]
+    [InlineData(UserRole.DepartmentalManager, "/api/admin/sims/import", "POST", HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Viewer, "/api/sims", "GET", HttpStatusCode.OK)]
     [InlineData(UserRole.DepartmentalManager, "/api/intelligence/anomalies", "GET", HttpStatusCode.OK)]
     public async Task RolesAreEnforcedByTheApi(UserRole role, string path, string method, HttpStatusCode expected)
@@ -144,6 +145,35 @@ public sealed class ApiBehaviourTests(ApiFixture api)
             planType = "Data", monthlyCost = 500m, costCentre = "CC"
         });
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task BulkSimImportIsAllOrNothingAndAuditsEverySim()
+    {
+        var (_, admin) = await api.UserAsync(UserRole.Administrator);
+        var existing = await api.SimAsync();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        const string header = "phone_number,iccid,operator,plan_type,monthly_cost,contract_start,contract_end,cost_centre\n";
+
+        // One duplicate of an existing SIM rejects the whole file.
+        var bad = header + $"BULK-{tag}-1,BULK-ICCID-{tag}-1,Safaricom,Data bundle,1400,2026-01-01,2027-12-31,FIN-021\n"
+                         + $"{existing.PhoneNumber},BULK-ICCID-{tag}-2,Airtel,Corporate voice,900,,,OPS-014\n";
+        var badResponse = await admin.PostAsync("/api/admin/sims/import", new StringContent(bad, Encoding.UTF8, "text/csv"));
+        Assert.Equal(HttpStatusCode.BadRequest, badResponse.StatusCode);
+        Assert.Equal(0, await api.WithDbAsync(db => db.Sims.CountAsync(x => x.PhoneNumber.StartsWith("BULK-" + tag))));
+
+        var good = header + $"BULK-{tag}-1,BULK-ICCID-{tag}-1,Safaricom,Data bundle,1400,2026-01-01,2027-12-31,FIN-021\n"
+                          + $"BULK-{tag}-2,BULK-ICCID-{tag}-2,Airtel,Corporate voice,900,,,OPS-014\n";
+        var goodResponse = await admin.PostAsync("/api/admin/sims/import", new StringContent(good, Encoding.UTF8, "text/csv"));
+        Assert.Equal(HttpStatusCode.OK, goodResponse.StatusCode);
+        var sims = await api.WithDbAsync(db => db.Sims.Where(x => x.PhoneNumber.StartsWith("BULK-" + tag)).ToListAsync());
+        Assert.Equal(2, sims.Count);
+        Assert.All(sims, s => Assert.Equal(SimStatus.Available, s.Status));
+        var ids = sims.Select(s => s.Id.ToString()).ToList();
+        Assert.Equal(2, await api.WithDbAsync(db => db.AuditEvents.CountAsync(e => e.Action == "sim_registered" && ids.Contains(e.EntityId))));
+
+        // Importing the same file again is refused: nothing is registered twice.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync("/api/admin/sims/import", new StringContent(good, Encoding.UTF8, "text/csv"))).StatusCode);
     }
 
     [Fact]

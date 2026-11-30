@@ -33,6 +33,7 @@ A web-based system for organizational SIM asset tracking, employee assignment, l
 - SIM lifecycle management by administrators: edit commercial details, suspend, lift suspension, deactivate (terminal), with every change audited.
 - Departmental scoping: managers change custody only for employees in their own department.
 - HR directory integration (signed webhook push, scheduled pull, CSV export) with leaver detection. See [docs/HR_INTEGRATION.md](docs/HR_INTEGRATION.md).
+- Bulk SIM registration from an operator delivery list (CSV): the whole file is validated first and registered in one transaction, each SIM with its own audit event.
 - Monthly billing history from operator invoices and an anomaly model connected to the live system: nightly retraining, time-ordered evaluation against the rule, administrator activation and rollback, and human reviews that become the evaluation labels. See [docs/ML_PIPELINE.md](docs/ML_PIPELINE.md).
 - Versioned SQL migrations, database-enforced append-only audit events and a daily external anchor of the audit chain head.
 
@@ -101,6 +102,7 @@ Requirements: .NET 8 SDK, Node.js 20+, npm and Docker.
 | POST | `/api/allocations/{id}/reassign` | Manager or administrator |
 | POST | `/api/admin/employees/import` · `/sync` · GET `/sync-runs` | Administrator (HR CSV export, pull, history) |
 | POST | `/api/admin/billing/import` | Administrator (operator invoice CSV) |
+| POST | `/api/admin/sims/import` | Administrator (bulk SIM registration CSV, all-or-nothing) |
 | GET | `/api/billing/summary` | Authenticated session |
 | GET | `/api/intelligence/anomalies` | Authenticated session |
 | POST | `/api/intelligence/reviews` | Administrator |
