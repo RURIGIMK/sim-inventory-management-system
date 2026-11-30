@@ -657,6 +657,7 @@ app.MapPost("/api/admin/audit/recover", async (ClaimsPrincipal principal, SimInv
 
 app.MapDirectoryEndpoints();
 app.MapCostIntelligenceEndpoints();
+app.MapSimImportEndpoints();
 
 static bool IsUniqueViolation(DbUpdateException ex) =>
     ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
